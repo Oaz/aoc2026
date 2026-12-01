@@ -1,0 +1,118 @@
+#!/usr/bin/env bash
+# ─── aoc ─────────────────────────────────────────────────────────────────────
+# Advent of Code 2026 in Typst — helper command.
+#
+#   aoc init <day>    create the day folder and download input.txt
+#                    (requires the AOC_SESSION environment variable)
+#   aoc build <day>   compile report.typ into report.pdf
+#   aoc watch <day>   recompile automatically on every change
+#   aoc open <day>    open the day's puzzle statement in the browser
+#   aoc list          list initialized days
+#
+# <day> accepts 1, 7, 01, 25... The folder is always day01, day02, etc.
+set -euo pipefail
+
+YEAR=2026
+BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+# Load local configuration (.env next to this script), e.g.:
+#   AOC_SESSION="your-session-cookie"
+if [[ -f "$BASE/.env" ]]; then
+  set -a
+  source "$BASE/.env"
+  set +a
+fi
+
+bold()  { printf '\033[1m%s\033[0m\n' "$*"; }
+ok()    { printf '  \033[32m✓\033[0m %s\n' "$*"; }
+err()   { printf '  \033[31m✗ %s\033[0m\n' "$*" >&2; }
+
+usage() {
+  sed -n '2,12p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+  exit 1
+}
+
+# Normalize a day number: 1 -> 01
+norm_day() {
+  [[ "$1" =~ ^[0-9]+$ ]] || { err "Invalid day number: $1"; usage; }
+  local n=$((10#$1))
+  (( n >= 0 && n <= 25 )) || { err "Day must be between 1 and 25."; exit 1; }
+  printf '%02d' "$n"
+}
+
+day_dir() { echo "$BASE/day$(norm_day "$1")"; }
+
+cmd_init() {
+  local day; day="$(norm_day "$1")"; local dir="$BASE/day$day" n=$((10#$day))
+  (( n >= 1 )) || { err "init expects a day between 1 and 25."; exit 1; }
+  if [[ -d "$dir" ]]; then
+    err "day$day already exists."; exit 1
+  fi
+  mkdir -p "$dir"
+
+  # Download the input (session cookie required)
+  if [[ -n "${AOC_SESSION:-}" ]]; then
+    if curl -fsSL --cookie "session=$AOC_SESSION" \
+         "https://adventofcode.com/$YEAR/day/$n/input" -o "$dir/input.txt"; then
+      [[ -s "$dir/input.txt" ]] && ok "input.txt downloaded ($(wc -l < "$dir/input.txt") lines)"
+    else
+      err "Download failed (expired cookie?)."
+      touch "$dir/input.txt"
+    fi
+  else
+    err "AOC_SESSION is not set: export your AoC session cookie to download the input."
+    err "  export AOC_SESSION=\"<session cookie value>\""
+    touch "$dir/input.txt"
+  fi
+
+  # Typst templates
+  sed "s/{{DAY}}/$day/" "$BASE/templates/core.typ.tpl"   > "$dir/core.typ"
+  sed "s/{{DAY}}/$day/" "$BASE/templates/report.typ.tpl" > "$dir/report.typ"
+  ok "day$day created: core.typ, report.typ, input.txt"
+  bold "Good luck!  →  aoc build $day"
+}
+
+cmd_build() {
+  local dir; dir="$(day_dir "$1")"
+  [[ -f "$dir/report.typ" ]] || { err "day$1 not initialized (aoc init $1)."; exit 1; }
+  ( cd "$BASE" && typst compile --root "$BASE" "$dir/report.typ" "$dir/report.pdf" )
+  ok "day$(basename "$dir" | tr -d 'day') → report.pdf"
+}
+
+cmd_watch() {
+  local dir; dir="$(day_dir "$1")"
+  [[ -f "$dir/report.typ" ]] || { err "day$1 not initialized."; exit 1; }
+  ( cd "$BASE" && typst watch --root "$BASE" "$dir/report.typ" "$dir/report.pdf" )
+}
+
+cmd_open() {
+  local day; day="$(norm_day "$1")"
+  local url="https://adventofcode.com/$YEAR/day/$((10#$day))"
+  if command -v xdg-open >/dev/null; then xdg-open "$url"
+  elif command -v open >/dev/null; then open "$url"
+  else echo "$url"; fi
+}
+
+cmd_list() {
+  local found=0
+  for d in "$BASE"/day[0-9][0-9]; do
+    [[ -d "$d" ]] || continue
+    found=1
+    local day pdf
+    day="$(basename "$d")"
+    if [[ -f "$d/report.pdf" ]]; then pdf="report.pdf ✓"
+    elif [[ -f "$d/report.typ" ]]; then pdf="report.typ (not compiled)"
+    else pdf="-"; fi
+    printf '  %-6s  %s\n' "$day" "$pdf"
+  done
+  (( found )) || echo "  No day initialized yet."
+}
+
+case "${1:-}" in
+  init)  [[ $# -eq 2 ]] || usage; cmd_init "$2" ;;
+  build) [[ $# -eq 2 ]] || usage; cmd_build "$2" ;;
+  watch) [[ $# -eq 2 ]] || usage; cmd_watch "$2" ;;
+  open)  [[ $# -eq 2 ]] || usage; cmd_open "$2" ;;
+  list)  cmd_list ;;
+  *)     usage ;;
+esac
