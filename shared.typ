@@ -31,6 +31,21 @@
   out
 }
 
+// Split text into non-empty lines.
+#let lines(text) = text.split(regex("\r?\n")).filter(l => l != "")
+
+// 2D grid: a list of rows, each a list of characters.
+#let grid(text) = lines(text).map(l => l.clusters())
+
+// transform a grid by folding over each cell.
+#let grid-fold(grid, seed, f) = {
+  grid.enumerate().fold(seed, (acc, (r, row)) => {
+    row.enumerate().fold(acc, (acc, (c, cell)) => {
+      f(acc, cell, r, c)
+    })
+  })
+}
+
 // ── Report rendering ──────────────────────────────────────────────────────────
 
 /// Day report header.
@@ -56,20 +71,94 @@
   ]
 }
 
-/// Example data block, rendered in monospace.
-#let example-data(data) = block(
-  fill: luma(245), stroke: (left: 2pt + gray.darken(30%)),
-  inset: 8pt, radius: 2pt, width: 100%,
-  raw(data, lang: "text", block: true),
+#let aoc-block(body) = context {
+  block(inset: (left: counter(heading).get().len() * 0.6em))[#body]
+}
+
+/// Example data block rendered in monospace.
+/// - data: multi-line string of equal-length rows (a character grid)
+/// - highlights: array of (row, col), 0-indexed
+#let example-data-block(data, highlights: ()) = block(
+  fill: luma(245),
+  stroke: (left: 2pt + gray.darken(30%)),
+  inset: 8pt,
+  radius: 2pt,
+  width: 100%,
+  {
+    let rows = data.split("\n")
+    // Drop trailing empty line if data ends with "\n"
+    let rows = if rows.last() == "" { rows.slice(0, -1) } else { rows }
+    let hl = highlights.map(((r, c)) => (r: r, c: c))
+
+    rows.enumerate().map(((r, line)) => {
+      line.clusters().enumerate().map(((c, ch)) => {
+        let hit = hl.any(h => h.r == r and h.c == c)
+        if hit {
+          text(font: "DejaVu Sans Mono", weight: "bold", fill: red, ch)
+        } else {
+          text(font: "DejaVu Sans Mono", ch)
+        }
+      }).join("")
+    }).join(linebreak())
+  },
 )
 
+
+#let example-data(data, highlights: ()) = aoc-block[
+  #example-data-block(data, highlights: highlights)
+]
 /// Full report wrapper: all document styles live here so that report.typ stays
 /// minimal. Use as `#show: aoc-report.with(day: "01")` then just write headings.
 #let aoc-report(day: "", title: "", body) = {
   set document(title: "AoC 2026 — Day " + day, author: "AoC 2026")
   set page(margin: (x: 2.2cm, y: 2.4cm))
-  show heading.where(level: 1): it => text(size: 15pt, fill: rgb("#8b0000"), it)
-  show heading.where(level: 2): it => text(size: 12pt, fill: gray.darken(40%), it)
+  set text(font: "New Computer Modern", size: 11pt)
+  set par(justify: true, leading: 0.65em)
+
+  // ---- Numbering: only levels 1 & 2 show a number ----
+  set heading(numbering: (..n) => {
+    let lvl = n.pos().len()
+    if lvl == 1 { numbering("I.", ..n) }
+    else if lvl == 2 { numbering("I.a", ..n) }
+    else { none }                       // levels 3 & 4: no number
+  })
+
+  // ---- Heading look: indent + size/fill ramp for all 4 levels ----
+  show heading: it => {
+    let lvl    = it.level
+    let i      = lvl - 1
+    let indent = i * 0.6em                       // shift for ALL levels
+    let size   = (15pt, 12pt, 11pt, 10.5pt).at(i)
+    let fill   = (rgb("#8b0000"), gray.darken(40%),
+                  gray.darken(25%), gray.darken(10%)).at(i)
+    let wt     = if lvl <= 2 { "bold" } else { "regular" }
+    let above  = (1.2em, 0.8em, 0.6em, 0.5em).at(i)
+    let below  = (0.6em, 0.5em, 0.4em, 0.3em).at(i)
+
+    let num = if it.numbering != none {
+      numbering(it.numbering, ..counter(heading).at(it.location()))
+    } else { "" }
+
+    block(
+      inset: (left: indent),
+      above: above,
+      below: below,
+    )[
+      #text(size: size, weight: wt, fill: fill)[
+        #if num != "" [#num ]#it.body
+      ]
+      #if lvl == 1 [
+        #line(length: 100%, stroke: 0.6pt + rgb("#8b0000").lighten(40%))
+      ]
+    ]
+  }
+
+  // ---- Indent body paragraphs to match the current heading depth ----
+  show par: it => context {
+    let depth = counter(heading).get().len()     // 0..4
+    block(inset: (left: depth * 0.6em))[#it]
+  }
+
   day-title(day, title: title)
   body
 }
