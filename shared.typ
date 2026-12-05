@@ -35,7 +35,7 @@
 #let lines(text) = text.split(regex("\r?\n")).filter(l => l != "")
 
 // 2D grid: a list of rows, each a list of characters.
-#let grid(text) = lines(text).map(l => l.clusters())
+#let parse-grid(text) = lines(text).map(l => l.clusters())
 
 // transform a grid by folding over each cell.
 #let grid-fold(grid, seed, f) = {
@@ -63,6 +63,30 @@
     // 2 or more groups: take the entire captures array
     results.map(m => m.captures)
   }
+}
+
+// ── Graphics ──────────────────────────────────────────────────────────
+
+#import "@preview/cetz:0.4.2"
+
+#let colored-grid(data, palette, cell-size: 5mm) = {
+  let rows = data.len()
+  let cols = data.at(0).len()
+  
+  cetz.canvas({
+    import cetz.draw: *
+    
+    for y in range(rows) {
+      for x in range(cols) {
+        rect(
+          (x * cell-size, -y * cell-size),
+          (x * cell-size + cell-size, -y * cell-size - cell-size),
+          fill: palette.at(data.at(y).at(x)),
+          stroke: none
+        )
+      }
+    }
+  })
 }
 
 // ── Report rendering ──────────────────────────────────────────────────────────

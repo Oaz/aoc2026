@@ -131,3 +131,20 @@
 
 == Input
 #answer(part2(input), expected: 39690633)
+
+== Graphical representations
+
+#let graphic(input) = {
+  [\ #input]
+  let results = possible-results(input, (result,iteration) => result < 10000).sorted()
+  let grid-data = range(10000).map(n => int(results.contains(n))).chunks(100)
+  colored-grid(grid-data, (white, black), cell-size: 0.8mm)
+}
+
+#grid(
+  columns: 2,
+  gutter: 5mm,
+  graphic(ex1),
+  graphic(input)
+)
+

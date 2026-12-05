@@ -1,6 +1,6 @@
-#import "../shared.typ": grid, grid-fold
+#import "../shared.typ": parse-grid, grid-fold
 
-#let trees(input) = grid-fold(grid(input), (), (trees, position, r, c) => {
+#let trees(input) = grid-fold(parse-grid(input), (), (trees, position, r, c) => {
   let new-row = if c == 0 { () } else { trees.at(-1) }
   let rest = if c == 0 { trees } else { trees.slice(0, -1) }
   rest + (new-row + (position == "#",),)
