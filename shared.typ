@@ -46,6 +46,25 @@
   })
 }
 
+// Search pattern in text
+#let extract-matches(text, pattern) = {
+  let results = text.matches(pattern)
+  
+  // Determine the number of capture groups: if captures is empty, there are 0 groups
+  let has-groups = results.len() > 0 and results.first().captures.len() > 0
+  
+  if not has-groups {
+    // 0 groups: take text directly
+    results.map(m => m.text)
+  } else if results.first().captures.len() == 1 {
+    // 1 group: take the first capture group
+    results.map(m => m.captures.at(0))
+  } else {
+    // 2 or more groups: take the entire captures array
+    results.map(m => m.captures)
+  }
+}
+
 // ── Report rendering ──────────────────────────────────────────────────────────
 
 /// Day report header.
