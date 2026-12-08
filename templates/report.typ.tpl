@@ -1,5 +1,5 @@
 #import "../shared.typ": *
-#import "core.typ": part1, part2
+#import "core.typ": *
 
 #let input = read("input.txt")
 
