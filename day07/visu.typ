@@ -1,5 +1,5 @@
 #import "../shared.typ": *
-#import "../set.typ": *
+#import "../tools/set.typ": *
 #import "core.typ": *
 #import "@preview/fast-layout:0.1.0": layout
 #import "@preview/cetz:0.5.2"

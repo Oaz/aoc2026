@@ -102,10 +102,10 @@
 }
 
 /// Highlight a result, with the expected value if provided.
-#let answer(value, expected: none) = {
+#let answer(value, expected: none, title:"Answer") = {
   let ok = expected != none and value == expected
   box(stroke: 0.7pt + gray, radius: 3pt, inset: 6pt)[
-    #text(size: 13pt, weight: "bold")[Answer: #h(0.3em) #value]
+    #text(size: 13pt, weight: "bold")[#title: #h(0.3em) #value]
     #if expected != none {
       h(0.8em)
       if ok { text(fill: rgb("#2a7a2a"))[✓ expected: #expected] }

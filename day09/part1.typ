@@ -1,4 +1,4 @@
-#import "../set.typ": *
+#import "../tools/set.typ": *
 #import "base.typ": *
 
 #let d-compatible = make-set("..", ".#", "#.", ".|", "|.", ".-", "-.", ".F", "F.", ".7", "7.", ".L", "L.", ".J", "J.")

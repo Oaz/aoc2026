@@ -1,5 +1,5 @@
 #import "../shared.typ": *
-#import "../set.typ": *
+#import "../tools/set.typ": *
 
 #let make-rule(op, deps, arg: none) = (op: op, deps: deps, arg: arg)
 

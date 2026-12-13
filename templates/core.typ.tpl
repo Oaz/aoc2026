@@ -1,5 +1,5 @@
 #import "../shared.typ": *
-#import "../set.typ": *
+#import "../tools/set.typ": *
 
 #let part1(input) = "TODO"
 

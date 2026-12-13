@@ -1,5 +1,5 @@
 #import "../shared.typ": *
-#import "../set.typ": *
+#import "../tools/set.typ": *
 
 #let read-parameters(input) = {
   let c = input.match(regex("Seed: (.+)
